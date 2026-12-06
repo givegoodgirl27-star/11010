@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文具店平面圖與商品導覽</title>
+<style>
+  :root {
+    --bg-color: #f4f6f9;
+    --card-bg: #ffffff;
+    --shelf-border: #1e293b;
+    --shelf-bg: #ffffff;
+    --zone-blue: #1d4ed8;
+    --item-red: #dc2626;
+    --highlight-bg: #fef08a;
+    --highlight-border: #eab308;
+    --dim-opacity: 0.25;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans TC", sans-serif;
+  }
+
+  body {
+    background-color: var(--bg-color);
+    color: #1e293b;
+    padding: 16px;
+    line-height: 1.4;
+  }
+
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+
+  header {
+    background: var(--card-bg);
+    padding: 16px 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    margin-bottom: 16px;
+    position: sticky;
+    top: 10px;
+    z-index: 100;
+  }
+
+  .header-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .legend {
+    display: flex;
+    gap: 14px;
+    font-size: 0.85rem;
+    align-items: center;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .box-black {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--shelf-border);
+    background: #fff;
+    display: inline-block;
+  }
+
+  .dot-blue {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--zone-blue);
+    display: inline-block;
+  }
+
+  .dot-red {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--item-red);
+    display: inline-block;
+  }
+
+  .search-bar {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .search-bar input {
+    flex: 1;
+    padding: 10px 14px;
+    font-size: 1rem;
+    border: 2px solid #cbd5e1;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .search-bar input:focus {
+    border-color: var(--zone-blue);
+  }
+
+  .search-bar button {
+    padding: 10px 18px;
+    background: #e2e8f0;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+  }
+
+  .search-bar button:hover {
+    background: #cbd5e1;
+  }
+
+  .search-status {
+    margin-top: 8px;
+    font-size: 0.9rem;
+    color: #475569;
+    min-height: 20px;
+  }
+
+  .section-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin: 20px 0 10px;
+    padding-left: 10px;
+    border-left: 4px solid var(--zone-blue);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .floor-wrapper {
+    background: var(--card-bg);
+    padding: 18px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    overflow-x: auto;
+  }
+
+  .floor-grid {
+    min-width: 860px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* 黑色貨架擺設外框 */
+  .shelf {
+    border: 2.5px solid var(--shelf-border);
+    background: var(--shelf-bg);
+    border-radius: 4px;
+    padding: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+  }
+
+  .shelf:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    transform: translateY(-1px);
+  }
+
+  /* 藍字區塊命名 */
+  .zone-name {
+    color: var(--zone-blue);
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 4px;
+  }
+
+  /* 紅字架面商品 */
+  .zone-items {
+    color: var(--item-red);
+    font-size: 0.82rem;
+    font-weight: 500;
+    line-height: 1.35;
+    word-break: break-word;
+  }
+
+  .shelf.dimmed {
+    opacity: var(--dim-opacity);
+  }
+
+  .shelf.matched {
+    background-color: var(--highlight-bg);
+    border-color: var(--highlight-border);
+    box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.4);
+    opacity: 1 !important;
+  }
+
+  /* 後區佈局（依據圖二與圖三貨架清單） */
+  .back-top-wall {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  .back-middle-area {
+    display: grid;
+    grid-template-columns: 155px 1fr 68px;
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  .left-column {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .aisles-container {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .aisle-row-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .aisle-row-5 {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+
+  .double-shelf {
+    border: 2.5px solid var(--shelf-border);
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .double-shelf .shelf {
+    border: none;
+    border-radius: 0;
+    flex: 1;
+  }
+
+  .double-shelf .shelf:first-child {
+    border-bottom: 2.5px solid var(--shelf-border);
+  }
+
+  .right-wall-column {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .right-wall-column .shelf {
+    flex: 1;
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 4px;
+  }
+
+  .back-bottom-row {
+    display: grid;
+    grid-template-columns: 120px 1fr 140px 160px;
+    gap: 12px;
+  }
+
+  /* 前區佈局（依據圖一：1~4直向貨架、5~6橫向貨架、最前方為櫃台區） */
+  .front-aisles {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .front-mid-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  .front-counter-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-top: 6px;
+  }
+
+  .counter-box {
+    background: #eff6ff;
+    border-width: 3px;
+  }
+
+  .shelf-header-inline {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px dashed #cbd5e1;
+    padding-bottom: 3px;
+    margin-bottom: 5px;
+  }
+
+  /* 彈窗詳情 */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .modal-backdrop.active {
+    display: flex;
+  }
+
+  .modal {
+    background: #fff;
+    border-radius: 12px;
+    max-width: 460px;
+    width: 100%;
+    padding: 20px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+  }
+
+  .modal-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--zone-blue);
+    margin-bottom: 10px;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 8px;
+  }
+
+  .modal-items {
+    color: var(--item-red);
+    font-size: 1.05rem;
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+
+  .modal-close {
+    width: 100%;
+    padding: 10px;
+    background: var(--zone-blue);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-top">
+      <h1>文具店平面圖與商品查詢</h1>
+      <div class="legend">
+        <span class="legend-item"><i class="box-black"></i> 架面擺設</span>
+        <span class="legend-item"><i class="dot-blue"></i> 區塊命名</span>
+        <span class="legend-item"><i class="dot-red"></i> 架面商品</span>
+      </div>
+    </div>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="輸入商品名稱或貨架編號（例如：立可帶、原子筆、12A、黏土、削鉛筆機...）" autocomplete="off">
+      <button id="clearBtn" type="button">清除</button>
+    </div>
+    <div class="search-status" id="searchStatus">點擊任一貨架可放大檢視完整商品清單</div>
+  </header>
+
+  <!-- 後區平面圖 -->
+  <div class="section-title">
+    <span>店內後區（7～15 號貨架與周邊靠牆區）</span>
+    <span style="font-size: 0.85rem; color: #64748b;">▲ 最上方為後牆</span>
+  </div>
+  <div class="floor-wrapper">
+    <div class="floor-grid">
+      
+      <!-- 最上排靠牆紙張區 -->
+      <div class="back-top-wall">
+        <div class="shelf" data-zone="靠牆紙張區" data-items="海報紙、雲彩紙、書面紙">
+          <div class="zone-name">靠牆紙張區</div>
+          <div class="zone-items">單張售.整包售</div>
+        </div>
+        <div class="shelf" data-zone="A4" data-items="A4影印紙、A4紙張">
+          <div class="zone-name">A4</div>
+          <div class="zone-items">A4紙張</div>
+        </div>
+        <div class="shelf" data-zone="8K" data-items="8K圖畫紙、8K紙張">
+          <div class="zone-name">8K</div>
+          <div class="zone-items">8K紙張</div>
+        </div>
+        <div class="shelf" data-zone="4K" data-items="4K圖畫紙、4K紙張">
+          <div class="zone-name">4K</div>
+          <div class="zone-items">4K紙張</div>
+        </div>
+        <div class="shelf" data-zone="全K" data-items="全開紙、全K紙張">
+          <div class="zone-name">全K</div>
+          <div class="zone-items">全K紙張</div>
+        </div>
+      </div>
+
+      <!-- 中間主區：左側欄 + 中央雙面貨架 + 右側靠牆 -->
+      <div class="back-middle-area">
+        
+        <!-- 左側區 -->
+        <div class="left-column">
+          <div class="shelf" data-zone="運動用品" data-items="球類、運動配件">
+            <div class="zone-name">運動用品</div>
+            <div class="zone-items">球類、運動配件</div>
+          </div>
+          <div class="shelf" data-zone="提袋" data-items="手提袋、塑膠袋、包裝袋">
+            <div class="zone-name">提袋</div>
+            <div class="zone-items">手提袋、包裝袋</div>
+          </div>
+          <div class="shelf" data-zone="白板" data-items="白板、軟白板">
+            <div class="zone-name">白板</div>
+            <div class="zone-items">白板、軟白板</div>
+          </div>
+          <div class="shelf" data-zone="色紙" data-items="各類色紙、摺紙">
+            <div class="zone-name">色紙</div>
+            <div class="zone-items">各類色紙、摺紙</div>
+          </div>
+          <div class="shelf" data-zone="羽球拍.網球拍.跳繩" data-items="羽球拍、網球拍、跳繩">
+            <div class="zone-name">羽球拍.網球拍.跳繩</div>
+            <div class="zone-items">羽球拍、網球拍、跳繩</div>
+          </div>
+        </div>
+
+        <!-- 中央貨架群 -->
+        <div class="aisles-container">
+          <!-- 上排雙面架：12~15 -->
+          <div class="aisle-row-4">
+            <div class="double-shelf">
+              <div class="shelf" data-zone="12A" data-items="3M標籤.折星星紙.便利貼.名片卡.皺紋紙.玻璃紙">
+                <div class="shelf-header-inline"><span class="zone-name">12A</span></div>
+                <div class="zone-items">3M標籤.折星星紙.便利貼.名片卡.皺紋紙.玻璃紙</div>
+              </div>
+              <div class="shelf" data-zone="12B" data-items="水彩用具.素描用具.人體彩繪.廣告顏料.夾子">
+                <div class="shelf-header-inline"><span class="zone-name">12B</span></div>
+                <div class="zone-items">水彩用具.素描用具.人體彩繪.廣告顏料.夾子</div>
+              </div>
+            </div>
+
+            <div class="double-shelf">
+              <div class="shelf" data-zone="13A" data-items="彩色筆.色鉛筆.粉蠟筆.氣泡紙.素描筆">
+                <div class="shelf-header-inline"><span class="zone-name">13A</span></div>
+                <div class="zone-items">彩色筆.色鉛筆.粉蠟筆.氣泡紙.素描筆</div>
+              </div>
+              <div class="shelf" data-zone="13B" data-items="毛筆(書法用具).獎狀.各色影印紙.獎狀框">
+                <div class="shelf-header-inline"><span class="zone-name">13B</span></div>
+                <div class="zone-items">毛筆(書法用具).獎狀.各色影印紙.獎狀框</div>
+              </div>
+            </div>
+
+            <div class="double-shelf">
+              <div class="shelf" data-zone="14A" data-items="書套類.作文紙.作業簿">
+                <div class="shelf-header-inline"><span class="zone-name">14A</span></div>
+                <div class="zone-items">書套類.作文紙.作業簿</div>
+              </div>
+              <div class="shelf" data-zone="14B" data-items="桌遊類(麻將.牌類).螢光棒.婚慶商品.拉炮類">
+                <div class="shelf-header-inline"><span class="zone-name">14B</span></div>
+                <div class="zone-items">桌遊類(麻將.牌類).螢光棒.婚慶商品.拉炮類</div>
+              </div>
+            </div>
+
+            <div class="double-shelf">
+              <div class="shelf" data-zone="15A" data-items="字典.貼紙簿.練習本.幼教類">
+                <div class="shelf-header-inline"><span class="zone-name">15A</span></div>
+                <div class="zone-items">字典.貼紙簿.練習本.幼教類</div>
+              </div>
+              <div class="shelf" data-zone="15B" data-items="手工藝材料類.緞帶.黏土">
+                <div class="shelf-header-inline"><span class="zone-name">15B</span></div>
+                <div class="zone-items">手工藝材料類.緞帶.黏土</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 下排雙面架：7~11 -->
+          <div class="aisle-row-5">
+            <div class="double-shelf">
+              <div class="shelf" data-zone="7A" data-items="髮飾、襪子">
+                <div class="shelf-header-inline"><span class="zone-name">7A</span></div>
+                <div class="zone-items">髮飾.氣球.相本"上"</div>
+              </div>
+              <div class="shelf" data-zone="7B" data-items="禮物袋.禮物手提袋.相框.相本.禮品.生日氣球">
+                <div class="shelf-header-inline"><span class="zone-name">7B</span></div>
+                <div class="zone-items">禮物袋.禮物手提袋.相框.相本.禮品.生日氣球</div>
+              </div>
+            </div>
+
+            <div class="double-shelf">
+              <div class="shelf" data-zone="8A" data-items="禮物盒.卡片類.蠟燭.紙膠帶">
+                <div class="shelf-header-inline"><span class="zone-name">8A</span></div>
+                <div class="zone-items">禮物盒.卡片類.蠟燭.紙膠帶</div>
+              </div>
+              <div class="shelf" data-zone="8B" data-items="各類筆記本.家計簿.書籤">
+                <div class="shelf-header-inline"><span class="zone-name">8B</span></div>
+                <div class="zone-items">各類筆記本.家計簿.書籤</div>
+              </div>
+            </div>
+
+            <div class="double-shelf">
+              <div class="shelf" data-zone="9A" data-items="活頁紙.多孔夾頁面.牛皮信封袋.信紙.薪水袋">
+                <div class="shelf-header-inline"><span class="zone-name">9A</span></div>
+                <div class="zone-items">活頁紙.多孔夾頁面.牛皮信封袋.信紙.薪水袋</div>
+              </div>
+              <div class="shelf" data-zone="9B" data-items="印台.印泥.辦公用章.複寫紙.收據類.租約類">
+                <div class="shelf-header-inline"><span class="zone-name">9B</span></div>
+                <div class="zone-items">印台.印泥.辦公用章.複寫紙.收據類.租約類</div>
+              </div>
+            </div>
+
+            <div class="double-shelf">
+              <div class="shelf" data-zone="10A" data-items="膠帶.膠水.雙面膠.膠台">
+                <div class="shelf-header-inline"><span class="zone-name">10A</span></div>
+                <div class="zone-items">膠帶.膠水.雙面膠.膠台</div>
+              </div>
+              <div class="shelf" data-zone="10B" data-items="訂書機.訂書針.長尾夾.圖釘.各類夾子.迴紋針">
+                <div class="shelf-header-inline"><span class="zone-name">10B</span></div>
+                <div class="zone-items">訂書機.訂書針.長尾夾.圖釘.各類夾子.迴紋針</div>
+              </div>
+            </div>
+
+            <div class="double-shelf">
+              <div class="shelf" data-zone="11A" data-items="美工刀.剪刀.夾鏈袋.自黏袋.魔鬼沾.標示牌">
+                <div class="shelf-header-inline"><span class="zone-name">11A</span></div>
+                <div class="zone-items">美工刀.剪刀.夾鏈袋.自黏袋.魔鬼沾.標示牌</div>
+              </div>
+              <div class="shelf" data-zone="11B" data-items="證件套.板夾.各類文件夾.文件袋">
+                <div class="shelf-header-inline"><span class="zone-name">11B</span></div>
+                <div class="zone-items">證件套.板夾.各類文件夾.文件袋</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右側靠牆區 -->
+        <div class="right-wall-column">
+          <div class="shelf" data-zone="資料夾" data-items="各類資料夾、透明內頁簿">
+            <div class="zone-name">資料夾</div>
+            <div class="zone-items">資料夾</div>
+          </div>
+          <div class="shelf" data-zone="檔案夾" data-items="拱形夾、強力夾、檔案盒">
+            <div class="zone-name">檔案夾</div>
+            <div class="zone-items">檔案夾</div>
+          </div>
+          <div class="shelf" data-zone="標籤貼紙" data-items="各尺寸標籤貼紙、彩色圓點貼">
+            <div class="zone-name">標籤貼紙</div>
+            <div class="zone-items">標籤貼紙</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 後區最下排 (往櫃台交界) -->
+      <div class="back-bottom-row">
+        <div class="shelf" data-zone="尺" data-items="直尺、三角板、量角器、鐵尺">
+          <div class="zone-name">尺</div>
+          <div class="zone-items">直尺、三角板、鐵尺</div>
+        </div>
+        <div class="shelf" data-zone="磁鐵.軟性磁鐵" data-items="磁鐵、軟性磁鐵、磁鐵條">
+          <div class="zone-name">磁鐵.軟性磁鐵</div>
+          <div class="zone-items">磁鐵、軟性磁鐵</div>
+        </div>
+        <div class="shelf" data-zone="笛子" data-items="直笛、哨子">
+          <div class="zone-name">笛子</div>
+          <div class="zone-items">直笛、哨子</div>
+        </div>
+        <div class="shelf" data-zone="板擦.放大鏡" data-items="黑板擦、白板擦、放大鏡">
+          <div class="zone-name">板擦.放大鏡</div>
+          <div class="zone-items">板擦、放大鏡</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 前區平面圖 -->
+  <div class="section-title">
+    <span>店內前區（1～6 號貨架與結帳櫃台）</span>
+    <span style="font-size: 0.85rem; color: #64748b;">▼ 最下方為櫃台前區</span>
+  </div>
+  <div class="floor-wrapper">
+    <div class="floor-grid">
+      
+      <!-- 1~4 號直向貨架 -->
+      <div class="front-aisles">
+        <!-- 4B -->
+        <div class="double-shelf">
+          <div class="shelf" data-zone="4B" data-items="筆袋、桌墊、墊板、鑰匙圈">
+            <div class="shelf-header-inline"><span class="zone-name">4B</span></div>
+            <div class="zone-items">筆袋、桌墊、墊板、鑰匙圈</div>
+          </div>
+        </div>
+
+        <!-- 3A / 3B -->
+        <div class="double-shelf" style="flex-direction: row;">
+          <div class="shelf" style="border-bottom: none; border-right: 2.5px solid var(--shelf-border);" data-zone="3A" data-items="立可帶、立可白、口紅膠、麥克筆">
+            <div class="shelf-header-inline"><span class="zone-name">3A</span></div>
+            <div class="zone-items">立可帶、立可白</div>
+          </div>
+          <div class="shelf" data-zone="3B" data-items="油性筆、奇異筆、油漆筆、麥克筆">
+            <div class="shelf-header-inline"><span class="zone-name">3B</span></div>
+            <div class="zone-items">油性筆、奇異筆、油漆筆、麥克筆</div>
+          </div>
+        </div>
+
+        <!-- 2A / 2B -->
+        <div class="double-shelf" style="flex-direction: row;">
+          <div class="shelf" style="border-bottom: none; border-right: 2.5px solid var(--shelf-border);" data-zone="2A" data-items="螢光筆、白板筆">
+            <div class="shelf-header-inline"><span class="zone-name">2A</span></div>
+            <div class="zone-items">螢光筆、白板筆</div>
+          </div>
+          <div class="shelf" data-zone="2B" data-items="中性筆、自動鉛筆">
+            <div class="shelf-header-inline"><span class="zone-name">2B</span></div>
+            <div class="zone-items">中性筆、自動鉛筆</div>
+          </div>
+        </div>
+
+        <!-- 1A / 1B -->
+        <div class="double-shelf" style="flex-direction: row;">
+          <div class="shelf" style="border-bottom: none; border-right: 2.5px solid var(--shelf-border);" data-zone="1A" data-items="鋼珠筆、原子筆">
+            <div class="shelf-header-inline"><span class="zone-name">1A</span></div>
+            <div class="zone-items">鋼珠筆、原子筆</div>
+          </div>
+          <div class="shelf" data-zone="1B" data-items="魔擦筆">
+            <div class="shelf-header-inline"><span class="zone-name">1B</span></div>
+            <div class="zone-items">魔擦筆、G-2、三菱筆</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5~6 號橫向雙面架 -->
+      <div class="front-mid-row">
+        <div class="double-shelf">
+          <div class="shelf" data-zone="6B" data-items="3M掛勾、零錢盒">
+            <div class="shelf-header-inline"><span class="zone-name">6B</span></div>
+            <div class="zone-items">3M掛勾、零錢盒</div>
+          </div>
+          <div class="shelf" data-zone="6A" data-items="襪子.行李袋.登山扣">
+            <div class="shelf-header-inline"><span class="zone-name">6A</span></div>
+            <div class="zone-items">襪子.行李袋.登山扣</div>
+          </div>
+        </div>
+
+        <div class="double-shelf">
+          <div class="shelf" data-zone="5B" data-items="削鉛筆機.看書架">
+            <div class="shelf-header-inline"><span class="zone-name">5B</span></div>
+            <div class="zone-items">削鉛筆機.看書架</div>
+          </div>
+          <div class="shelf" data-zone="5A" data-items="生活日用品類">
+            <div class="shelf-header-inline"><span class="zone-name">5A</span></div>
+            <div class="zone-items">餐具.抹布.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 最前排櫃台區 -->
+      <div class="front-counter-row">
+        <div class="shelf" data-zone="收納盒" data-items="桌面收納盒、整理盒">
+          <div class="zone-name">收納盒</div>
+          <div class="zone-items">桌面收納盒、整理盒</div>
+        </div>
+        <div class="shelf" data-zone="3C" data-items="3C周邊、電池、線材">
+          <div class="zone-name">3C</div>
+          <div class="zone-items">3C周邊、電池、線材</div>
+        </div>
+        <div class="shelf" data-zone="計算機" data-items="工程計算機、商用計算機">
+          <div class="zone-name">計算機</div>
+          <div class="zone-items">工程計算機、商用計算機</div>
+        </div>
+        <div class="shelf counter-box" data-zone="櫃台" data-items="結帳櫃台、服務台">
+          <div class="zone-name">櫃台（前區）</div>
+          <div class="zone-items">結帳與服務區</div>
+        </div>
+        <div class="shelf" data-zone="貼紙" data-items="造型貼紙、獎勵貼紙">
+          <div class="zone-name">貼紙</div>
+          <div class="zone-items">造型貼紙、獎勵貼紙</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- 貨架詳情彈窗 -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">區塊名稱</div>
+    <div class="modal-items" id="modalItems">商品列表</div>
+    <button class="modal-close" id="modalClose" type="button">關閉</button>
+  </div>
+</div>
+
+<script>
+  const searchInput = document.getElementById('searchInput');
+  const clearBtn = document.getElementById('clearBtn');
+  const searchStatus = document.getElementById('searchStatus');
+  const shelves = document.querySelectorAll('.shelf');
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalItems = document.getElementById('modalItems');
+  const modalClose = document.getElementById('modalClose');
+
+  function performSearch() {
+    const query = searchInput.value.trim().toLowerCase();
+    if (!query) {
+      shelves.forEach(s => {
+        s.classList.remove('matched', 'dimmed');
+      });
+      searchStatus.textContent = '點擊任一貨架可放大檢視完整商品清單';
+      return;
+    }
+
+    let matchCount = 0;
+    let firstMatch = null;
+
+    shelves.forEach(shelf => {
+      const zone = (shelf.dataset.zone || '').toLowerCase();
+      const items = (shelf.dataset.items || '').toLowerCase();
+      if (zone.includes(query) || items.includes(query)) {
+        shelf.classList.add('matched');
+        shelf.classList.remove('dimmed');
+        matchCount++;
+        if (!firstMatch) firstMatch = shelf;
+      } else {
+        shelf.classList.remove('matched');
+        shelf.classList.add('dimmed');
+      }
+    });
+
+    if (matchCount > 0) {
+      searchStatus.innerHTML = `找到 <strong>${matchCount}</strong> 個符合「<strong>${searchInput.value.trim()}</strong>」的貨架位置`;
+      if (firstMatch) {
+        firstMatch.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    } else {
+      searchStatus.innerHTML = `找不到符合「<strong>${searchInput.value.trim()}</strong>」的商品或貨架`;
+    }
+  }
+
+  searchInput.addEventListener('input', performSearch);
+
+  clearBtn.addEventListener('click', () => {
+    searchInput.value = '';
+    performSearch();
+    searchInput.focus();
+  });
+
+  shelves.forEach(shelf => {
+    shelf.addEventListener('click', () => {
+      modalTitle.textContent = `貨架／區塊：${shelf.dataset.zone}`;
+      modalItems.textContent = `架面商品：${shelf.dataset.items}`;
+      modalBackdrop.classList.add('active');
+    });
+  });
+
+  modalClose.addEventListener('click', () => {
+    modalBackdrop.classList.remove('active');
+  });
+
+  modalBackdrop.addEventListener('click', (e) => {
+    if (e.target === modalBackdrop) {
+      modalBackdrop.classList.remove('active');
+    }
+  });
+</script>
+</body>
+</html>
